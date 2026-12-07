@@ -339,8 +339,23 @@ function getPlatformIcon(filename){
     return path.join(__dirname, 'app', 'assets', 'images', `${filename}.${ext}`)
 }
 
-app.on('ready', createWindow)
-app.on('ready', createMenu)
+// Only one launcher at a time: opening it again brings the existing window to the front instead
+// (two launchers could start the same game twice and fight over its files).
+if (!app.requestSingleInstanceLock()) {
+    app.quit()
+} else {
+    app.on('second-instance', () => {
+        if (win) {
+            if (win.isMinimized()) {
+                win.restore()
+            }
+            win.show()
+            win.focus()
+        }
+    })
+    app.on('ready', createWindow)
+    app.on('ready', createMenu)
+}
 
 app.on('window-all-closed', () => {
     // On macOS it is common for applications and their menu bar

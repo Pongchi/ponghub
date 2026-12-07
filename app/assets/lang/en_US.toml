@@ -153,6 +153,11 @@ title = "Unknown Error During Login"
 desc = "An unknown error has occurred. Please see the console for details."
 
 [js.landing.launch]
+play = "PLAY"
+running = "RUNNING"
+saving = "SAVING SETTINGS.."
+closeLaterTitle = "Closing after the game"
+closeLaterText = "Closing now would lose the settings you changed. When the game closes, your settings are saved and the launcher closes by itself."
 pleaseWait = "Please wait.."
 failureTitle = "Error During Launch"
 failureText = "See console (CTRL + Shift + i) for more details."
@@ -191,6 +196,7 @@ extractingJava = "Extracting Java"
 javaInstalled = "Java Installed!"
 
 [js.landing.dlAsync]
+restoringSettings = "Restoring your settings.."
 loginRequiredTitle = "Login Required"
 loginRequiredText = "You must be logged into a Minecraft account to play. Add an account in Settings > Account."
 loadingServerInfo = "Loading server information.."

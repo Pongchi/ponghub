@@ -30,6 +30,7 @@ const {
 // Internal Requirements
 const DiscordWrapper          = require('./assets/js/discordwrapper')
 const ProcessBuilder          = require('./assets/js/processbuilder')
+const SettingsSync            = require('./assets/js/settingssync')
 
 // Launch Elements
 const launch_content          = document.getElementById('launch_content')
@@ -95,11 +96,60 @@ function setDownloadPercentage(percent){
  * @param {boolean} val True to enable, false to disable.
  */
 function setLaunchEnabled(val){
-    document.getElementById('launch_button').disabled = !val
+    document.getElementById('launch_button').disabled = !val || launchState !== 'idle'
+}
+
+// 'idle': Play can be pressed. 'launching'/'running': the game is starting or open, so the button says so and
+// stays disabled (no second copy of the game). 'saving': the game closed and the player's settings are uploading.
+let launchState = 'idle'
+let closeAfterSave = false
+
+function setLaunchState(state){
+    launchState = state
+    const button = document.getElementById('launch_button')
+    if(state === 'idle'){
+        button.innerHTML = Lang.queryJS('landing.launch.play')
+        button.disabled = false
+    } else {
+        button.innerHTML = Lang.queryJS(state === 'saving' ? 'landing.launch.saving' : 'landing.launch.running')
+        button.disabled = true
+    }
+}
+
+// Closing the launcher while the game is open or settings are uploading would lose the player's settings
+// (PC bang PCs wipe themselves), so hold the window until the upload is done and then close it.
+window.addEventListener('beforeunload', e => {
+    if(launchState === 'running' || launchState === 'saving'){
+        e.returnValue = false
+        closeAfterSave = true
+        setOverlayContent(
+            Lang.queryJS('landing.launch.closeLaterTitle'),
+            Lang.queryJS('landing.launch.closeLaterText'),
+            Lang.queryJS('landing.launch.okay')
+        )
+        setOverlayHandler(() => toggleOverlay(false))
+        toggleOverlay(true)
+    }
+})
+
+async function saveSettingsAfterGame(instanceDir, serverId, accessToken){
+    setLaunchState('saving')
+    try {
+        await SettingsSync.upload(instanceDir, serverId, accessToken)
+    } catch(err) {
+        loggerLanding.warn('Could not upload settings.', err)
+    }
+    setLaunchState('idle')
+    if(closeAfterSave){
+        remote.getCurrentWindow().close()
+    }
 }
 
 // Bind launch button
 document.getElementById('launch_button').addEventListener('click', async e => {
+    if(launchState !== 'idle'){
+        return
+    }
     loggerLanding.info('Launching game..')
     try {
         const server = (await DistroAPI.getDistribution()).getServerById(ConfigManager.getSelectedServer())
@@ -555,6 +605,16 @@ async function dlAsync(login = true) {
 
     if(login) {
         const authUser = ConfigManager.getSelectedAccount()
+        const instanceDir = path.join(ConfigManager.getInstanceDirectory(), serv.rawServer.id)
+
+        // Bring back this player's own settings (they may be on a PC that forgot everything).
+        setLaunchDetails(Lang.queryJS('landing.dlAsync.restoringSettings'))
+        try {
+            await SettingsSync.restore(instanceDir, serv.rawServer.id, authUser.accessToken)
+        } catch(err) {
+            loggerLaunchSuite.warn('Could not restore saved settings, launching with the local ones.', err)
+        }
+
         loggerLaunchSuite.info(`Sending selected account (${authUser.displayName}) to ProcessBuilder.`)
         let pb = new ProcessBuilder(serv, versionData, modLoaderData, authUser, remote.app.getVersion())
         setLaunchDetails(Lang.queryJS('landing.dlAsync.launchingGame'))
@@ -609,6 +669,10 @@ async function dlAsync(login = true) {
         try {
             // Build Minecraft process.
             proc = pb.build()
+            setLaunchState('running')
+            proc.on('close', () => {
+                saveSettingsAfterGame(instanceDir, serv.rawServer.id, authUser.accessToken)
+            })
 
             // Bind listeners to stdout.
             proc.stdout.on('data', tempListener)
