@@ -150,7 +150,8 @@ exports.upload = async function(instanceDir, serverId, accessToken) {
 
 /**
  * Send what the game left behind when it closed abnormally (crash report, JVM crash log, latest.log and the
- * game output the launcher saw) so the server owner can see why it crashed. Only called after a bad exit.
+ * game output the launcher saw) so the server owner can see why it crashed. Abnormal: an error exit code, a new
+ * crash report, or no clean "Stopping!" at the end (killed or frozen).
  * @returns {Promise<string|null>} the report id, or null when there was nothing to send
  */
 exports.reportCrash = async function(instanceDir, serverId, accessToken, info, output) {
@@ -189,13 +190,26 @@ exports.reportCrash = async function(instanceDir, serverId, accessToken, info, o
         if(await addIfNew(rel)) found++
     }
     await addIfNew('logs/latest.log', 8 * 1048576)
-    if(info.exitCode === 0 && found === 0) {
+
+    // A normal quit ends with the game logging "Stopping!". Without it the game was killed or hung (a frozen
+    // window closed from Windows), which leaves no crash report, so that counts as abnormal too.
+    const STOPPED = /\]: Stopping!\s*$/m
+    let cleanStop = (output || []).some(l => STOPPED.test(l))
+    if(!cleanStop) {
+        const log = zip.getEntry('logs/latest.log')
+        cleanStop = log != null && STOPPED.test(log.getData().toString('utf8'))
+    }
+    const reasons = []
+    if(info.exitCode !== 0) reasons.push(`exit code ${info.exitCode}`)
+    if(found > 0) reasons.push('crash report')
+    if(!cleanStop) reasons.push('no clean shutdown')
+    if(reasons.length === 0) {
         return null
     }
     if(output && output.length) {
         zip.addFile('launcher.log', Buffer.from(output.join('\n'), 'utf8'))
     }
-    zip.addFile('meta.json', Buffer.from(JSON.stringify(Object.assign({}, info, { crashFiles: found }), null, 2), 'utf8'))
+    zip.addFile('meta.json', Buffer.from(JSON.stringify(Object.assign({}, info, { crashFiles: found, reasons }), null, 2), 'utf8'))
     const res = await got.post(`${SYNC_URL}/crash/${encodeURIComponent(serverId)}`, {
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/zip' },
         body: zip.toBuffer(),
