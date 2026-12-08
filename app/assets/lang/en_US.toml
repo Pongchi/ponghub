@@ -153,6 +153,8 @@ title = "Unknown Error During Login"
 desc = "An unknown error has occurred. Please see the console for details."
 
 [js.landing.launch]
+crashedTitle = "The game closed unexpectedly"
+crashedText = "The crash report was sent to the server so the owner can look into it."
 play = "PLAY"
 running = "RUNNING"
 saving = "SAVING SETTINGS.."

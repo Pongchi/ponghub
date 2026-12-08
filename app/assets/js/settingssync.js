@@ -147,3 +147,65 @@ exports.upload = async function(instanceDir, serverId, accessToken) {
     logger.info(`Uploaded ${count} settings files (${Math.round(body.length / 1024)} KB).`)
     return count
 }
+
+/**
+ * Send what the game left behind when it closed abnormally (crash report, JVM crash log, latest.log and the
+ * game output the launcher saw) so the server owner can see why it crashed. Only called after a bad exit.
+ * @returns {Promise<string|null>} the report id, or null when there was nothing to send
+ */
+exports.reportCrash = async function(instanceDir, serverId, accessToken, info, output) {
+    const since = info.startedAt - 5000
+    const zip = new AdmZip()
+    const addIfNew = async (rel, maxBytes) => {
+        const full = path.join(instanceDir, rel)
+        let stat
+        try {
+            stat = await fs.stat(full)
+        } catch {
+            return false
+        }
+        if(!stat.isFile() || stat.mtimeMs < since) {
+            return false
+        }
+        let data = await fs.readFile(full)
+        if(maxBytes && data.length > maxBytes) {
+            data = data.subarray(data.length - maxBytes)
+        }
+        zip.addFile(rel, data)
+        return true
+    }
+    const listNew = async (dir, test) => {
+        try {
+            return (await fs.readdir(path.join(instanceDir, dir))).filter(test).map(n => dir ? `${dir}/${n}` : n)
+        } catch {
+            return []
+        }
+    }
+    let found = 0
+    for(const rel of await listNew('crash-reports', n => /^crash-.*\.txt$/.test(n))) {
+        if(await addIfNew(rel)) found++
+    }
+    for(const rel of await listNew('', n => /^hs_err_pid\d+\.log$/.test(n))) {
+        if(await addIfNew(rel)) found++
+    }
+    await addIfNew('logs/latest.log', 8 * 1048576)
+    if(info.exitCode === 0 && found === 0) {
+        return null
+    }
+    if(output && output.length) {
+        zip.addFile('launcher.log', Buffer.from(output.join('\n'), 'utf8'))
+    }
+    zip.addFile('meta.json', Buffer.from(JSON.stringify(Object.assign({}, info, { crashFiles: found }), null, 2), 'utf8'))
+    const res = await got.post(`${SYNC_URL}/crash/${encodeURIComponent(serverId)}`, {
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/zip' },
+        body: zip.toBuffer(),
+        throwHttpErrors: false,
+        timeout: { request: 120000 }
+    })
+    if(res.statusCode !== 200) {
+        throw new Error(`Crash report upload failed (${res.statusCode}): ${res.body.slice(0, 200)}`)
+    }
+    const id = JSON.parse(res.body).id
+    logger.info(`Sent crash report ${id}.`)
+    return id
+}

@@ -132,8 +132,14 @@ window.addEventListener('beforeunload', e => {
     }
 })
 
-async function saveSettingsAfterGame(instanceDir, serverId, accessToken){
+async function saveSettingsAfterGame(instanceDir, serverId, accessToken, crashInfo, output){
     setLaunchState('saving')
+    let crashId = null
+    try {
+        crashId = await SettingsSync.reportCrash(instanceDir, serverId, accessToken, crashInfo, output)
+    } catch(err) {
+        loggerLanding.warn('Could not send the crash report.', err)
+    }
     try {
         await SettingsSync.upload(instanceDir, serverId, accessToken)
     } catch(err) {
@@ -142,6 +148,14 @@ async function saveSettingsAfterGame(instanceDir, serverId, accessToken){
     setLaunchState('idle')
     if(closeAfterSave){
         remote.getCurrentWindow().close()
+    } else if(crashId){
+        setOverlayContent(
+            Lang.queryJS('landing.launch.crashedTitle'),
+            Lang.queryJS('landing.launch.crashedText'),
+            Lang.queryJS('landing.launch.okay')
+        )
+        setOverlayHandler(() => toggleOverlay(false))
+        toggleOverlay(true)
     }
 }
 
@@ -668,10 +682,41 @@ async function dlAsync(login = true) {
 
         try {
             // Build Minecraft process.
+            const startedAt = Date.now()
             proc = pb.build()
             setLaunchState('running')
-            proc.on('close', () => {
-                saveSettingsAfterGame(instanceDir, serv.rawServer.id, authUser.accessToken)
+            // Keep the last lines the game printed: when it dies without a crash report this is all there is.
+            const output = []
+            const keepOutput = data => {
+                for(const line of data.split('\n')) {
+                    output.push(line)
+                }
+                if(output.length > 3000) {
+                    output.splice(0, output.length - 3000)
+                }
+            }
+            proc.stdout.on('data', keepOutput)
+            proc.stderr.on('data', keepOutput)
+            proc.on('close', (code, signal) => {
+                const os = require('os')
+                const crashInfo = {
+                    exitCode: code,
+                    signal: signal,
+                    startedAt: startedAt,
+                    endedAt: Date.now(),
+                    player: authUser.displayName,
+                    launcherVersion: remote.app.getVersion(),
+                    server: serv.rawServer.id,
+                    os: `${process.platform} ${os.release()}`,
+                    cpu: os.cpus()[0] ? os.cpus()[0].model : null,
+                    totalMemoryMB: Math.round(os.totalmem() / 1048576),
+                    freeMemoryMB: Math.round(os.freemem() / 1048576),
+                    minRam: ConfigManager.getMinRAM(serv.rawServer.id),
+                    maxRam: ConfigManager.getMaxRAM(serv.rawServer.id),
+                    java: ConfigManager.getJavaExecutable(serv.rawServer.id),
+                    jvmOptions: ConfigManager.getJVMOptions(serv.rawServer.id)
+                }
+                saveSettingsAfterGame(instanceDir, serv.rawServer.id, authUser.accessToken, crashInfo, output)
             })
 
             // Bind listeners to stdout.
