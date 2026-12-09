@@ -132,8 +132,21 @@ window.addEventListener('beforeunload', e => {
     }
 })
 
+// The Minecraft token lasts a day and the launcher only renewed it at startup, so a launcher left open overnight
+// sent an expired token (401) and the settings were not saved. Renew it whenever it is about to be used.
+async function freshAccessToken(fallback){
+    try {
+        await AuthManager.validateSelected()
+        return ConfigManager.getSelectedAccount().accessToken
+    } catch(err) {
+        loggerLanding.warn('Could not renew the login.', err)
+        return fallback
+    }
+}
+
 async function saveSettingsAfterGame(instanceDir, serverId, accessToken, crashInfo, output){
     setLaunchState('saving')
+    accessToken = await freshAccessToken(accessToken)
     let crashId = null
     try {
         crashId = await SettingsSync.reportCrash(instanceDir, serverId, accessToken, crashInfo, output)
@@ -618,6 +631,7 @@ async function dlAsync(login = true) {
     const versionData = await mojangIndexProcessor.getVersionJson()
 
     if(login) {
+        await freshAccessToken(null)
         const authUser = ConfigManager.getSelectedAccount()
         const instanceDir = path.join(ConfigManager.getInstanceDirectory(), serv.rawServer.id)
 
