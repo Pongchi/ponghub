@@ -3966,3 +3966,555 @@ input:checked + .toggleSwitchSlider:before {
 .rotating {
     animation: rotating 10s linear infinite;
 }
+/*******************************************************************************
+ *                                                                             *
+ * PongHub main screen (2026-12-23, poster layout): brand top left, account     *
+ * chip top right, server posters in the middle, Play under them, the join     *
+ * switch bottom right. Skin window at the end.                                *
+ *                                                                             *
+ ******************************************************************************/
+
+:root {
+    --ph-accent: #3ddc97;
+    --ph-accent-2: #29b6c8;
+    --ph-line: rgba(255, 255, 255, 0.14);
+}
+
+#landingContainer > #upper {
+    height: 86%;
+    display: block;
+}
+#landingContainer > #lower {
+    height: 14%;
+    background: none;
+}
+
+/* Brand, top left (the seal keeps its update-available ring and click). */
+#landingContainer > #upper > #left {
+    position: absolute;
+    top: 18px;
+    left: 26px;
+    width: auto;
+    height: auto;
+    z-index: 5;
+}
+#brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+#image_seal_container {
+    width: 34px;
+    height: 34px;
+    margin-top: 0;
+}
+#image_seal {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+#brandText {
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-shadow: 0 0 12px rgba(0, 0, 0, 0.8);
+}
+
+/* Account chip, top right. */
+#landingContainer > #upper > #right {
+    position: absolute;
+    top: 14px;
+    right: 22px;
+    width: auto;
+    height: auto;
+    z-index: 5;
+}
+#rightContainer {
+    top: 0;
+    height: auto;
+}
+#accountChip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 5px 4px 4px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid var(--ph-line);
+    border-radius: 22px;
+    backdrop-filter: blur(6px);
+}
+#user_content {
+    gap: 9px;
+    margin-right: 4px;
+}
+#avatarContainer {
+    width: 32px;
+    height: 32px;
+    border: none;
+    box-shadow: none;
+    image-rendering: pixelated;
+    background-size: cover;
+    background-color: #333;
+}
+#avatarOverlay {
+    font-size: 0;
+}
+#avatarOverlay:hover,
+#avatarOverlay:focus {
+    opacity: 1;
+    background-color: rgba(255, 255, 255, 0.18);
+}
+#user_text {
+    position: static;
+    min-width: 0;
+    font-size: 12px;
+    text-align: left;
+    text-shadow: none;
+}
+.chipButton {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+    outline: none;
+    transition: background 0.15s ease;
+}
+.chipButton:hover,
+.chipButton:focus-visible {
+    background: rgba(255, 255, 255, 0.24);
+}
+#skinSVG {
+    fill: #fff;
+    width: 14px;
+    height: 14px;
+}
+#settingsMediaButton {
+    padding: 0 9px;
+}
+#settingsMediaButton #settingsSVG {
+    stroke: none;
+    fill: #fff;
+    width: 14px;
+    height: 14px;
+}
+
+/* Middle: posters, then Play. */
+#landingContainer > #upper > #content {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 2px;
+}
+#serverCards {
+    width: 100%;
+}
+#serverCardsList {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 22px;
+    height: 312px;
+    padding: 0 30px;
+    overflow-x: auto;
+}
+#serverCardsList::-webkit-scrollbar {
+    display: none;
+}
+.serverCard {
+    position: relative;
+    flex-shrink: 0;
+    width: 168px;
+    height: 244px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 16px;
+    background-size: cover;
+    background-position: center;
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+    overflow: hidden;
+    opacity: 0.78;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    transition: width 0.2s ease, height 0.2s ease, opacity 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+.serverCard::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.35) 45%, rgba(0, 0, 0, 0) 70%);
+}
+.serverCard:hover,
+.serverCard:focus-visible {
+    opacity: 1;
+    transform: translateY(-4px);
+}
+.serverCard[selected] {
+    width: 216px;
+    height: 306px;
+    opacity: 1;
+    transform: none;
+    border: 2px solid var(--ph-accent);
+    box-shadow: 0 10px 40px rgba(61, 220, 151, 0.35);
+    cursor: default;
+}
+.serverCardText {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    display: flex;
+    flex-direction: column;
+}
+.serverCardName {
+    font-size: 17px;
+    font-weight: 900;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+.serverCard[selected] .serverCardName {
+    font-size: 22px;
+}
+.serverCardMeta {
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, 0.7);
+    margin-top: 3px;
+}
+.serverCardStatus {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 900;
+    margin-top: 7px;
+    color: rgba(255, 255, 255, 0.6);
+}
+.serverCardDot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #777;
+}
+.serverCard[online] .serverCardStatus {
+    color: #c9f7e1;
+}
+.serverCard[online] .serverCardDot {
+    background: var(--ph-accent);
+    box-shadow: 0 0 6px var(--ph-accent);
+}
+
+#launchArea {
+    height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 8px;
+}
+#launch_content {
+    display: inline-flex;
+}
+#launch_details {
+    top: 0;
+    align-items: center;
+    padding: 10px 18px;
+    border-radius: 26px;
+    background: rgba(0, 0, 0, 0.5);
+}
+#launch_button {
+    width: 236px;
+    padding: 13px 0 13px 6px;
+    border: none;
+    border-radius: 28px;
+    background: linear-gradient(135deg, var(--ph-accent), var(--ph-accent-2));
+    color: #0b221a;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    text-shadow: none;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(61, 220, 151, 0.45);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+#launch_button:hover,
+#launch_button:focus {
+    text-shadow: none;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 30px rgba(61, 220, 151, 0.6);
+    filter: brightness(1.06);
+}
+#launch_button:active {
+    color: #0b221a;
+    text-shadow: none;
+    transform: translateY(1px);
+}
+#launch_button:disabled {
+    background: rgba(255, 255, 255, 0.18);
+    color: rgba(255, 255, 255, 0.75);
+    box-shadow: none;
+    letter-spacing: 2px;
+    font-size: 15px;
+}
+
+/* Bottom bar: Mojang status left, news middle, join switch right. The posters show players per server. */
+#server_status_wrapper {
+    display: none !important;
+}
+#landingContainer > #lower > #left #content {
+    top: 22px;
+    left: 0;
+}
+#landingContainer > #lower > #center #content {
+    top: 14px;
+}
+#landingContainer > #lower > #right {
+    justify-content: flex-end;
+    padding-right: 26px;
+    box-sizing: border-box;
+}
+#landingContainer > #lower > #right .bot_wrapper {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding-bottom: 14px;
+    box-sizing: border-box;
+}
+#autoConnectToggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 900;
+    color: rgba(255, 255, 255, 0.85);
+    cursor: pointer;
+    -webkit-user-select: none;
+}
+#autoConnectCheck {
+    display: none;
+}
+.acSwitch {
+    width: 28px;
+    height: 16px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.25);
+    position: relative;
+    transition: background 0.15s ease;
+}
+.acSwitch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.15s ease;
+}
+#autoConnectCheck:checked + .acSwitch {
+    background: var(--ph-accent);
+}
+#autoConnectCheck:checked + .acSwitch::after {
+    left: 14px;
+}
+
+/* Soft blur behind everything so the posters stand out from the background picture. */
+#landingContainer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    backdrop-filter: blur(10px) brightness(0.6);
+    pointer-events: none;
+}
+
+/* Skin window. */
+#skinView {
+    position: absolute;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0, 0, 0, 0.55);
+    align-items: center;
+    justify-content: center;
+}
+#skinPanel {
+    width: 600px;
+    background: #15181a;
+    border: 1px solid var(--ph-line);
+    border-radius: 16px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+    padding: 16px 20px 20px;
+}
+#skinHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+#skinTitle {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 2px;
+}
+#skinClose {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 16px;
+    cursor: pointer;
+    outline: none;
+}
+#skinClose:hover {
+    color: #fff;
+}
+#skinBody {
+    display: flex;
+    gap: 20px;
+}
+#skinPreview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 220px;
+    background: radial-gradient(circle at 50% 40%, rgba(61, 220, 151, 0.16), rgba(0, 0, 0, 0) 70%);
+    border-radius: 12px;
+}
+#skinModel {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+}
+.skinModelButton,
+#skinAdd,
+#skinApply {
+    border: 1px solid var(--ph-line);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    border-radius: 14px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    outline: none;
+}
+.skinModelButton:hover,
+#skinAdd:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+.skinModelButton[selected] {
+    border-color: var(--ph-accent);
+    background: rgba(61, 220, 151, 0.18);
+}
+#skinSide {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+#skinLibraryTitle {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: rgba(255, 255, 255, 0.7);
+    margin-bottom: 8px;
+}
+#skinLibrary {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    height: 230px;
+    overflow-y: auto;
+    align-content: start;
+    padding: 2px;
+}
+.skinItem {
+    position: relative;
+    height: 104px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--ph-line);
+    border-radius: 10px;
+    cursor: pointer;
+    outline: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.skinItem:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+.skinItem[selected] {
+    border: 2px solid var(--ph-accent);
+    background: rgba(61, 220, 151, 0.14);
+}
+.skinItem img {
+    width: 40px;
+    height: 80px;
+    image-rendering: pixelated;
+}
+.skinItemTag {
+    position: absolute;
+    bottom: 3px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 9px;
+    font-weight: bold;
+    color: var(--ph-accent);
+}
+.skinItemDelete {
+    position: absolute;
+    top: 2px;
+    right: 5px;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.45);
+    display: none;
+}
+.skinItem:hover .skinItemDelete {
+    display: block;
+}
+.skinItemDelete:hover {
+    color: #ff8a8a;
+}
+#skinMessage {
+    min-height: 32px;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.75);
+    margin-top: 8px;
+    line-height: 16px;
+}
+#skinMessage[error] {
+    color: #ff9c9c;
+}
+#skinActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+#skinApply {
+    background: linear-gradient(135deg, var(--ph-accent), var(--ph-accent-2));
+    color: #0b221a;
+    border: none;
+    padding: 6px 22px;
+}
+#skinApply:disabled {
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.45);
+    cursor: default;
+}

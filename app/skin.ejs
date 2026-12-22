@@ -1,0 +1,27 @@
+<div id="skinView" style="display: none;">
+    <div id="skinPanel">
+        <div id="skinHeader">
+            <span id="skinTitle"><%- lang('skin.title') %></span>
+            <button id="skinClose">&#10005;</button>
+        </div>
+        <div id="skinBody">
+            <div id="skinPreview">
+                <canvas id="skinCanvas"></canvas>
+                <div id="skinModel">
+                    <button class="skinModelButton" model="default"><%- lang('skin.modelDefault') %></button>
+                    <button class="skinModelButton" model="slim"><%- lang('skin.modelSlim') %></button>
+                </div>
+            </div>
+            <div id="skinSide">
+                <span id="skinLibraryTitle"><%- lang('skin.library') %></span>
+                <div id="skinLibrary"></div>
+                <div id="skinMessage"></div>
+                <div id="skinActions">
+                    <button id="skinAdd"><%- lang('skin.add') %></button>
+                    <button id="skinApply"><%- lang('skin.apply') %></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <input type="file" id="skinFile" accept=".png,image/png" style="display: none;">
+</div>

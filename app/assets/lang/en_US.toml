@@ -1,4 +1,8 @@
 [ejs.landing]
+brand = "PongHub"
+serverCardsTitle = "Servers"
+skinTooltip = "Skin"
+autoConnect = "Join server directly"
 updateAvailableTooltip = "Update Available"
 usernamePlaceholder = "Username"
 usernameEditButton = "Edit"
@@ -352,3 +356,29 @@ gameNotPurchasedTitle = "Error During Login:<br>Game Not Purchased"
 gameNotPurchasedDesc = "The account you are trying to login with has not purchased a copy of Minecraft. You may purchase a copy on <a href=\"https://minecraft.net/\">Minecraft.net</a>"
 unknownErrorTitle = "Unknown Error During Login"
 unknownErrorDesc = "An unknown error has occurred. Please see the console for details."
+
+[ejs.skin]
+title = "Skin"
+modelDefault = "Classic"
+modelSlim = "Slim"
+library = "My skins"
+add = "Add PNG"
+apply = "Apply"
+
+[js.skin]
+current = "Current skin"
+loading = "Loading"
+applying = "Applying"
+applied = "Applied. It can take a moment to show in game."
+failed = "Could not apply the skin. Try again in a moment."
+loginExpired = "Your login expired. Please log in again."
+microsoftOnly = "Only Microsoft accounts can change skins."
+badFile = "Only 64x64 or 64x32 skin PNGs can be used."
+noCurrent = "Could not load the current skin."
+pick = "Pick a skin from the list or add a PNG."
+delete = "Delete"
+
+[js.serverCards]
+checking = "Checking"
+online = "{online}/{max} online"
+offline = "Offline"
