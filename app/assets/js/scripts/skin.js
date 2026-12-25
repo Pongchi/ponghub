@@ -6,8 +6,7 @@ const SkinView = (() => {
     const fsSkin = require('fs-extra')
     const pathSkin = require('path')
     const gotSkin = require('got')
-    const FormData = require('form-data')
-    const skinview3d = require('skinview3d')
+    const skinview3d = require('./assets/js/libs/skinview3d.bundle.cjs')   // self-contained (three inside); the npm package's ESM imports three/examples, which the installer leaves out
 
     const PROFILE_API = 'https://api.minecraftservices.com/minecraft/profile'
     const dir = pathSkin.join(ConfigManager.getLauncherDirectory(), 'skins')
@@ -244,10 +243,20 @@ const SkinView = (() => {
         try {
             const token = await freshAccessToken(acc.accessToken)
             const png = Buffer.from(entryDataUrl(selected).split(',')[1], 'base64')
-            const form = new FormData()
-            form.append('variant', model === 'slim' ? 'slim' : 'classic')
-            form.append('file', png, { filename: 'skin.png', contentType: 'image/png' })
-            await gotSkin.post(PROFILE_API + '/skins', { headers: { Authorization: 'Bearer ' + token }, body: form, timeout: { request: 30000 } })
+            // multipart/form-data by hand: the packaged launcher only has its own dependencies
+            const boundary = '----PongHubSkin' + Date.now().toString(16)
+            const variant = model === 'slim' ? 'slim' : 'classic'
+            const body = Buffer.concat([
+                Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="variant"\r\n\r\n${variant}\r\n`
+                    + `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="skin.png"\r\nContent-Type: image/png\r\n\r\n`),
+                png,
+                Buffer.from(`\r\n--${boundary}--\r\n`)
+            ])
+            await gotSkin.post(PROFILE_API + '/skins', {
+                headers: { Authorization: 'Bearer ' + token, 'Content-Type': `multipart/form-data; boundary=${boundary}` },
+                body,
+                timeout: { request: 30000 }
+            })
             selected.model = model
             if(selected !== current){
                 saveIndex()

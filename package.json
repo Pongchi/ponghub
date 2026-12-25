@@ -1,6 +1,6 @@
 {
   "name": "ponghub",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "productName": "PongHub",
   "description": "퐁허브 - pongchi.kr 마인크래프트 서버 런처",
   "author": "Pongchi (https://github.com/Pongchi/)",
@@ -37,7 +37,6 @@
     "jquery": "^3.7.1",
     "lodash.merge": "^4.6.2",
     "semver": "^7.7.3",
-    "skinview3d": "^3.4.2",
     "toml": "^3.0.0"
   },
   "devDependencies": {
